@@ -365,6 +365,26 @@ function qStrip(t) { return String(t || '').replace(/\s*\[\[img:[^\]]+\]\]/g, ''
 try { new MutationObserver(function () { qFix(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
 function rich(t) { return esc(t || '').replace(/&lt;(\/?)(b|i|sub|sup)&gt;/g, '<$1$2>').replace(/\n/g, '<br>'); }
 var SIMS = {
+  utmcalc: function (el) {
+    el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>เครื่องคิดพิกัด UTM: ระยะทางและทิศทาง</h3><div class="o"></div>';
+    var st = { e1: 213000, n1: 1522000, e2: 216000, n2: 1526000 };
+    var f = function () {
+      var dE = st.e2 - st.e1, dN = st.n2 - st.n1, d = Math.sqrt(dE * dE + dN * dN), az = (Math.atan2(dE, dN) * 180 / Math.PI + 360) % 360;
+      var inp = function (k, lb) { return '<label class="small" style="display:inline-block;margin:3px 6px 3px 0">' + lb + ' <input type="number" step="100" data-k="' + k + '" value="' + st[k] + '" style="width:110px"></label>'; };
+      var m = Math.max(Math.abs(dE), Math.abs(dN), 1), sc = 80 / m, x1 = 110 - dE * sc / 2, y1 = 110 + dN * sc / 2, x2 = 110 + dE * sc / 2, y2 = 110 - dN * sc / 2;
+      $('.o', el).innerHTML = '<div>' + inp('e1', 'จุด 1 E') + inp('n1', 'N') + '</div><div>' + inp('e2', 'จุด 2 E') + inp('n2', 'N') + '</div>' +
+        '<svg viewBox="0 0 220 220" style="width:200px;display:block;margin:6px auto;background:#f8fafc;border-radius:10px">' +
+        '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y1 + '" stroke="#2563eb" stroke-dasharray="4"/><line x1="' + x2 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#16a34a" stroke-dasharray="4"/>' +
+        '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#dc2626" stroke-width="3"/><circle cx="' + x1 + '" cy="' + y1 + '" r="5"/><circle cx="' + x2 + '" cy="' + y2 + '" r="5" fill="#dc2626"/>' +
+        '<text x="' + ((x1 + x2) / 2) + '" y="' + (y1 + 14) + '" font-size="11" fill="#2563eb" text-anchor="middle">ΔE ' + dE.toLocaleString() + '</text><text x="' + (x2 + 4) + '" y="' + ((y1 + y2) / 2) + '" font-size="11" fill="#16a34a">ΔN ' + dN.toLocaleString() + '</text></svg>' +
+        '<div class="w"><div>ΔE = ' + dE.toLocaleString() + ' ม. • ΔN = ' + dN.toLocaleString() + ' ม.</div><div>📏 ระยะ = √(ΔE² + ΔN²) = <b>' + Math.round(d).toLocaleString() + ' ม.</b> (' + (Math.round(d) / 1000).toLocaleString() + ' กม.)</div><div>🧭 มุมแอซิมัทกริดจากจุด 1 ไปจุด 2 ≈ <b>' + Math.round(az) + '°</b></div><div>🗺️ บนแผนที่ 1:50,000 ห่างกัน ' + (Math.round(d / 500 * 10) / 10) + ' ซม.</div></div>' +
+        '<div class="chips"><button class="btn btn-sm btn-ghost" data-p="0">2567 ข้อ 120</button> <button class="btn btn-sm btn-ghost" data-p="1">2568 ข้อ 149</button></div>' +
+        '<div class="small muted">ค่า E เพิ่มไปทางตะวันออก ค่า N เพิ่มไปทางเหนือ (หน่วยเมตร) • อ่าน E ก่อน N (Read Right Up) • ตำรา น.15–16</div>';
+      $$('input[data-k]', el).forEach(function (i) { i.onchange = function () { var v = parseFloat(i.value); if (!isNaN(v)) { st[i.dataset.k] = v; f(); } }; });
+      $$('[data-p]', el).forEach(function (b) { b.onclick = function () { st = b.dataset.p === '0' ? { e1: 213000, n1: 1522000, e2: 216000, n2: 1526000 } : { e1: 794000, n1: 1854000, e2: 800000, n2: 1862000 }; f(); }; });
+    };
+    f();
+  },
   scalecalc: function (el) {
     el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>เครื่องคิดมาตราส่วน</h3><div class="o"></div>';
     var st = { d: 50000, m: 7.5 };
