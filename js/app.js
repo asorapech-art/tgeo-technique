@@ -365,6 +365,48 @@ function qStrip(t) { return String(t || '').replace(/\s*\[\[img:[^\]]+\]\]/g, ''
 try { new MutationObserver(function () { qFix(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
 function rich(t) { return esc(t || '').replace(/&lt;(\/?)(b|i|sub|sup)&gt;/g, '<$1$2>').replace(/\n/g, '<br>'); }
 var SIMS = {
+  meancenter: function (el) {
+    el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>ค่าศูนย์กลางเฉลี่ย (mean center) และดัชนีระยะใกล้เคียง (R<sub>n</sub>)</h3><div class="o"></div>';
+    var H = [['A', 1, 5, 10], ['B', 3, 9, 8], ['C', 5, 4, 12], ['D', 8, 2, 19], ['E', 7, 5, 7], ['F', 2, 6, 15], ['G', 4, 6, 11]], st = { far: 0 };
+    var f = function () {
+      var P = H.map(function (h) { return h.slice(); }); if (st.far) P.push(['Z (ห่างไกล)', 9, 10, 30]);
+      var n = P.length, sx = 0, sy = 0, sw = 0, wx = 0, wy = 0;
+      P.forEach(function (p) { sx += p[1]; sy += p[2]; sw += p[3]; wx += p[1] * p[3]; wy += p[2] * p[3]; });
+      var mx = sx / n, my = sy / n, Wx = wx / sw, Wy = wy / sw;
+      var s2 = 0; P.forEach(function (p) { s2 += (p[1] * p[1] + p[2] * p[2]); });
+      var sdd = Math.sqrt(P.reduce(function (a, p) { return a + p[1] * p[1]; }, 0) / n - mx * mx + P.reduce(function (a, p) { return a + p[2] * p[2]; }, 0) / n - my * my);
+      var dmin = P.map(function (p) { var m = 1e9; P.forEach(function (q) { if (q !== p) { var d = Math.hypot(p[1] - q[1], p[2] - q[2]); if (d < m) m = d; } }); return m; });
+      var dO = dmin.reduce(function (a, b) { return a + b; }, 0) / n, A = 10 * 10, dE = 0.5 / Math.sqrt(n / A), R = dO / dE;
+      var X = function (v) { return 25 + v * 25; }, Y = function (v) { return 265 - v * 25; };
+      var grid = ''; for (var i = 0; i <= 10; i++) grid += '<line x1="' + X(i) + '" y1="' + Y(0) + '" x2="' + X(i) + '" y2="' + Y(10) + '" stroke="#e2e8f0"/><line x1="' + X(0) + '" y1="' + Y(i) + '" x2="' + X(10) + '" y2="' + Y(i) + '" stroke="#e2e8f0"/>';
+      $('.o', el).innerHTML = '<svg viewBox="0 0 290 285" style="width:100%;max-width:360px;display:block;margin:auto;background:#f8fafc;border-radius:10px">' + grid +
+        P.map(function (p) { return '<circle cx="' + X(p[1]) + '" cy="' + Y(p[2]) + '" r="' + (3 + p[3] / 4) + '" fill="rgba(220,38,38,.35)" stroke="#dc2626"/><text x="' + (X(p[1]) + 6) + '" y="' + (Y(p[2]) - 6) + '" font-size="10">' + p[0].charAt(0) + '</text>'; }).join('') +
+        '<text x="' + (X(mx) - 6) + '" y="' + (Y(my) + 5) + '" font-size="15" fill="#16a34a">▲</text><text x="' + (X(Wx) - 6) + '" y="' + (Y(Wy) + 5) + '" font-size="15" fill="#d97706">★</text></svg>' +
+        '<div class="small">วงกลมใหญ่ = ผู้ป่วยมาก (น้ำหนัก w) • ▲ ไม่ถ่วงน้ำหนัก • ★ ถ่วงน้ำหนักด้วยจำนวนผู้ป่วย</div>' +
+        '<label class="small"><input type="checkbox" ' + (st.far ? 'checked' : '') + '> เพิ่มโรงพยาบาล Z ที่อยู่ห่างไกล (9,10) ผู้ป่วย 30 คน</label>' +
+        '<div class="w">▲ x̄ = Σx/n = ' + sx + '/' + n + ' = <b>' + mx.toFixed(2) + '</b>, ȳ = ' + sy + '/' + n + ' = <b>' + my.toFixed(2) + '</b><br>★ x̄<sub>w</sub> = Σxw/Σw = ' + wx + '/' + sw + ' = <b>' + Wx.toFixed(2) + '</b>, ȳ<sub>w</sub> = ' + wy + '/' + sw + ' = <b>' + Wy.toFixed(2) + '</b>' +
+        '<br>ส่วนเบี่ยงเบนระยะทางมาตรฐาน SD = <b>' + sdd.toFixed(2) + '</b> หน่วย' +
+        '<br>R<sub>n</sub> = d̄<sub>o</sub> ÷ (½√(A/n)) = ' + dO.toFixed(2) + ' ÷ ' + dE.toFixed(2) + ' = <b>' + R.toFixed(2) + '</b> (พื้นที่ 10×10) → ' + (R < 0.7 ? 'เกาะกลุ่ม' : R < 1.3 ? 'ใกล้เคียงแบบสุ่ม' : 'ค่อนข้างกระจายสม่ำเสมอ') +
+        '<div class="small">Rn: 0 = เกาะกลุ่มสมบูรณ์ • 1 = สุ่ม • 2.149 = กระจายสม่ำเสมอ (หกเหลี่ยม) • จุดห่างไกลดึง mean center ออกไป → ถ้าไม่ต้องการอิทธิพลค่าสุดโต่งใช้ median center (2568 ข้อ 136)</div></div>';
+      $('input', el).onchange = function () { st.far = this.checked ? 1 : 0; f(); };
+    };
+    f();
+  },
+  lqcalc: function (el) {
+    el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>คำนวณผลหารที่ตั้ง (LQ)</h3><div class="o"></div>';
+    var st = { xi: 415528, x: 2118725, yi: 741957, y: 8035626 };
+    var f = function () {
+      var lq = (st.xi / st.x) / (st.yi / st.y);
+      var inp = function (k, l) { return '<div class="small">' + l + '<input type="number" data-k="' + k + '" value="' + st[k] + '" style="width:100%"></div>'; };
+      $('.o', el).innerHTML = '<div class="chips"><button class="btn btn-sm btn-ghost" data-p="1">อสังหาฯ กรุงเทพฯ (ตาราง 7.8)</button> <button class="btn btn-sm btn-ghost" data-p="2">เกษตร กรุงเทพฯ</button> <button class="btn btn-sm btn-ghost" data-p="3">ประมงจังหวัด A (LQ 2.5)</button></div>' +
+        inp('xi', 'X<sub>i</sub> สาขา i ของท้องถิ่น') + inp('x', 'X ทุกสาขาของท้องถิ่น') + inp('yi', 'Y<sub>i</sub> สาขา i ของภูมิภาค/ประเทศ') + inp('y', 'Y ทุกสาขาของภูมิภาค/ประเทศ') +
+        '<div class="w">LQ = (X<sub>i</sub>/X) ÷ (Y<sub>i</sub>/Y) = ' + (st.xi / st.x * 100).toFixed(2) + '% ÷ ' + (st.yi / st.y * 100).toFixed(2) + '% = <b style="font-size:1.3em">' + lq.toFixed(2) + '</b><div>' +
+        (Math.abs(lq - 1) < 0.05 ? '≈ 1 → ชำนาญเท่าภูมิภาค/ประเทศ พอบริโภคในท้องถิ่น ไม่เหลือส่งออก' : lq > 1 ? '> 1 → ชำนาญมากกว่า พอบริโภคและ<b>เหลือส่งออก</b> (สาขาพื้นฐาน)' : '< 1 → ชำนาญน้อยกว่า <b>ไม่พอบริโภค ต้องนำเข้า</b>') + '</div></div>';
+      $$('[data-k]', el).forEach(function (i) { i.onchange = function () { st[i.dataset.k] = +i.value || 1; f(); }; });
+      $$('[data-p]', el).forEach(function (b) { b.onclick = function () { var p = { 1: [415528, 2118725, 741957, 8035626], 2: [1828, 2118725, 1168409, 8035626], 3: [50, 100, 20, 100] }[b.dataset.p]; st = { xi: p[0], x: p[1], yi: p[2], y: p[3] }; f(); }; });
+    };
+    f();
+  },
   lorenz: function (el) {
     el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>สร้างเส้นโค้งลอเรนซ์ (Lorenz curve)</h3><div class="o"></div>';
     var D = {
