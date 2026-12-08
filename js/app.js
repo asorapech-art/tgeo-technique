@@ -365,6 +365,26 @@ function qStrip(t) { return String(t || '').replace(/\s*\[\[img:[^\]]+\]\]/g, ''
 try { new MutationObserver(function () { qFix(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
 function rich(t) { return esc(t || '').replace(/&lt;(\/?)(b|i|sub|sup)&gt;/g, '<$1$2>').replace(/\n/g, '<br>'); }
 var SIMS = {
+  gpsfix: function (el) {
+    el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>trilateration และการแปลงพิกัด DMS → DD</h3><div class="o"></div>';
+    var S = [[60, 50], [240, 45], [150, 175]], R = [150, 118];
+    var st = { e: 0, d: 21, m: 16, s: 35.5 };
+    var f = function () {
+      var r = S.map(function (p) { var dx = p[0] - R[0], dy = p[1] - R[1]; return Math.sqrt(dx * dx + dy * dy) + st.e * 25; });
+      var dd = st.d + st.m / 60 + st.s / 3600;
+      $('.o', el).innerHTML = '<svg viewBox="0 0 300 220" style="width:100%;max-width:400px;display:block;margin:auto;background:#f8fafc;border-radius:10px">' +
+        S.map(function (p, i) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + r[i] + '" fill="none" stroke="' + ['#2563eb', '#16a34a', '#d97706'][i] + '" stroke-width="2"/><text x="' + (p[0] - 8) + '" y="' + (p[1] + 5) + '" font-size="15">🛰️</text>'; }).join('') +
+        '<circle cx="' + R[0] + '" cy="' + R[1] + '" r="4" fill="#dc2626"/></svg>' +
+        '<div class="small">นาฬิกาเครื่องรับคลาดเคลื่อน <b>' + st.e + '</b> หน่วย<input type="range" min="0" max="2" step="0.5" value="' + st.e + '" style="width:100%"></div>' +
+        '<div class="w">' + (st.e === 0 ? '✅ วงกลม 3 วงตัดกันที่จุดเดียว = ตำแหน่ง x,y ของเครื่องรับ (ดาวเทียมดวงที่ 4 ให้ค่า z)' : '⚠️ นาฬิกาไม่ตรง → รัศมีทุกวงใหญ่เกินจริง วงกลมไม่ตัดที่จุดเดียว ต้องปรับลดรัศมีเท่า ๆ กัน (ภาพที่ 5.6)') + '<div>ระยะทาง = ความเร็วแสง × เวลาที่สัญญาณเดินทาง</div></div>' +
+        '<div class="w"><b>แปลง DMS → DD</b><div class="small"><input type="number" data-k="d" value="' + st.d + '" style="width:60px">° <input type="number" data-k="m" value="' + st.m + '" style="width:60px">′ <input type="number" step="0.1" data-k="s" value="' + st.s + '" style="width:70px">″</div>' +
+        '<div>DD = ' + st.d + ' + ' + st.m + '/60 + ' + st.s + '/3,600 = <b>' + dd.toFixed(4) + '°</b></div></div>' +
+        '<div class="small muted">2567 ข้อ 128 (trilateration) • 2569 ข้อ 149 (ความเร็วแสง × เวลา) • 2567 ข้อ 138 (21°16′35.5″ = 21.2765°)</div>';
+      var g = $('input[type=range]', el); g.onchange = function () { st.e = +g.value; f(); };
+      $$('input[data-k]', el).forEach(function (i) { i.onchange = function () { var v = parseFloat(i.value); if (!isNaN(v)) { st[i.dataset.k] = v; f(); } }; });
+    };
+    f();
+  },
   gisbuffer: function (el) {
     el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>buffer + intersect: บ้านที่ได้รับผลกระทบจากเสียงสนามบิน</h3><div class="o"></div>';
     var H = [], s = 7; for (var i = 0; i < 40; i++) { s = (s * 9301 + 49297) % 233280; var x = 10 + s / 233280 * 280; s = (s * 9301 + 49297) % 233280; H.push([x, 10 + s / 233280 * 180]); }
