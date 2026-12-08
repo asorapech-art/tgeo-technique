@@ -365,6 +365,23 @@ function qStrip(t) { return String(t || '').replace(/\s*\[\[img:[^\]]+\]\]/g, ''
 try { new MutationObserver(function () { qFix(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
 function rich(t) { return esc(t || '').replace(/&lt;(\/?)(b|i|sub|sup)&gt;/g, '<$1$2>').replace(/\n/g, '<br>'); }
 var SIMS = {
+  tally: function (el) {
+    el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>แบบแจงนับ (tally chart) — นับยานพาหนะที่ผ่านจุดสำรวจ</h3><div class="o"></div>';
+    var T = ['รถยนต์', 'รถประจำทาง', 'รถตู้', 'รถบรรทุก', 'จักรยานยนต์', 'จักรยาน'], st = { c: [0, 0, 0, 0, 0, 0] };
+    var mark = function (n) { var s = ''; for (var i = 0; i < Math.floor(n / 5); i++) s += '<span style="text-decoration:line-through;letter-spacing:1px">||||</span> '; s += '||||'.slice(0, n % 5); return s || '–'; };
+    var f = function () {
+      var tot = st.c.reduce(function (a, b) { return a + b; }, 0), mx = Math.max.apply(null, st.c.concat([1]));
+      $('.o', el).innerHTML = '<div class="chips">' + T.map(function (t, i) { return '<button class="btn btn-sm btn-ghost" data-i="' + i + '">+ ' + t + '</button>'; }).join(' ') + ' <button class="btn btn-sm" data-a="1">🚦 ปล่อยรถ 10 คัน</button> <button class="btn btn-sm btn-ghost" data-z="1">ล้าง</button></div>' +
+        '<table style="width:100%;margin-top:6px;font-size:14px"><tr><th style="text-align:left">ประเภท</th><th style="text-align:left">ขีดแจงนับ</th><th>รวม</th><th style="width:35%">กราฟแท่ง</th></tr>' +
+        T.map(function (t, i) { return '<tr><td>' + t + '</td><td style="font-family:monospace">' + mark(st.c[i]) + '</td><td style="text-align:center">' + st.c[i] + '</td><td><div style="background:#60a5fa;height:12px;border-radius:4px;width:' + (st.c[i] / mx * 100) + '%"></div></td></tr>'; }).join('') +
+        '<tr><td><b>รวม</b></td><td></td><td style="text-align:center"><b>' + tot + '</b></td><td></td></tr></table>' +
+        '<div class="w small">ขีด 1 เส้นต่อ 1 คัน ครบ 5 ขีดให้ขีดทับเป็นกลุ่ม → นับรวมได้เร็ว • ข้อมูลที่ได้เป็น<b>ข้อมูลปฐมภูมิเชิงปริมาณแบบไม่ต่อเนื่อง</b> นำเสนอเป็นกราฟแท่งได้ทันที • ต้องบันทึกวัน เวลา สถานที่ ทิศทาง ผู้บันทึก (ภาพที่ 6.14)</div>';
+      $$('[data-i]', el).forEach(function (b) { b.onclick = function () { st.c[+b.dataset.i]++; f(); }; });
+      $('[data-a]', el).onclick = function () { var w = [40, 18, 13, 1, 30, 3]; for (var k = 0; k < 10; k++) { var r = Math.random() * 105, j = 0; while (r > w[j]) { r -= w[j]; j++; } st.c[Math.min(j, 5)]++; } f(); };
+      $('[data-z]', el).onclick = function () { st.c = [0, 0, 0, 0, 0, 0]; f(); };
+    };
+    f();
+  },
   sampling: function (el) {
     el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>เลือกตัวอย่าง 10 ครัวเรือนจาก 100 ครัวเรือน</h3><div class="o"></div>';
     var G = []; for (var i = 0; i < 100; i++) G.push(i < 10 ? 2 : i < 40 ? 1 : 0); // 0 รายได้ต่ำ 60, 1 กลาง 30, 2 สูง 10
