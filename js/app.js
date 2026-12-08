@@ -365,6 +365,36 @@ function qStrip(t) { return String(t || '').replace(/\s*\[\[img:[^\]]+\]\]/g, ''
 try { new MutationObserver(function () { qFix(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
 function rich(t) { return esc(t || '').replace(/&lt;(\/?)(b|i|sub|sup)&gt;/g, '<$1$2>').replace(/\n/g, '<br>'); }
 var SIMS = {
+  sampling: function (el) {
+    el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>เลือกตัวอย่าง 10 ครัวเรือนจาก 100 ครัวเรือน</h3><div class="o"></div>';
+    var G = []; for (var i = 0; i < 100; i++) G.push(i < 10 ? 2 : i < 40 ? 1 : 0); // 0 รายได้ต่ำ 60, 1 กลาง 30, 2 สูง 10
+    var seed = 3, rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+    var pos = shuffle(G.map(function (_, i) { return i; })); // ตำแหน่งบ้านบนตาราง
+    var st = { m: 'random', sel: [] };
+    var pick = function () {
+      var ids = G.map(function (_, i) { return i; });
+      if (st.m === 'random') st.sel = shuffle(ids).slice(0, 10);
+      else if (st.m === 'system') { var s0 = Math.floor(rnd() * 10); st.sel = []; for (var k = 0; k < 10; k++) st.sel.push(pos[s0 + k * 10]); }
+      else if (st.m === 'strat') { st.sel = []; [[0, 6], [1, 3], [2, 1]].forEach(function (c) { st.sel = st.sel.concat(shuffle(ids.filter(function (i) { return G[i] === c[0]; })).slice(0, c[1])); }); }
+      else { var row = Math.floor(rnd() * 10); st.sel = pos.slice(row * 10, row * 10 + 10); }
+    };
+    var name = { random: 'สุ่มอย่างง่าย (simple random)', system: 'มีระบบ (systematic) ทุกหลังที่ 10', strat: 'แบ่งเป็นชั้นอย่างมีสัดส่วน (stratified)', cluster: 'กลุ่มพื้นที่ (cluster) เลือกทั้งแถว/หมู่บ้าน' };
+    var f = function () {
+      var cnt = [0, 0, 0]; st.sel.forEach(function (i) { cnt[G[i]]++; });
+      var col = ['#94a3b8', '#60a5fa', '#f59e0b'];
+      var cells = ''; pos.forEach(function (id, p) { var on = st.sel.indexOf(id) >= 0; cells += '<rect x="' + (p % 10 * 26 + 3) + '" y="' + (Math.floor(p / 10) * 18 + 3) + '" width="22" height="14" rx="3" fill="' + col[G[id]] + '" stroke="' + (on ? '#dc2626' : 'none') + '" stroke-width="3"/>'; });
+      $('.o', el).innerHTML = '<div class="chips">' + Object.keys(name).map(function (k) { return '<button class="btn btn-sm ' + (st.m === k ? '' : 'btn-ghost') + '" data-m="' + k + '">' + name[k].split(' (')[0] + '</button>'; }).join(' ') + ' <button class="btn btn-sm btn-ghost" data-r="1">🎲 สุ่มใหม่</button></div>' +
+        '<svg viewBox="0 0 266 186" style="width:100%;max-width:380px;display:block;margin:6px auto">' + cells + '</svg>' +
+        '<div class="small">⬜ รายได้ต่ำ 60 • 🟦 กลาง 30 • 🟧 สูง 10 • กรอบแดง = ตัวอย่าง</div>' +
+        '<div class="w"><b>' + name[st.m] + '</b><div>ได้ตัวอย่าง: ต่ำ ' + cnt[0] + ' • กลาง ' + cnt[1] + ' • สูง ' + cnt[2] + ' (สัดส่วนจริง 6 : 3 : 1)</div>' +
+        '<div class="small">' + ({ random: 'ทุกหน่วยมีโอกาสเท่ากัน แต่อาจไม่ครอบคลุมทุกกลุ่ม', system: 'ง่าย สะดวก แต่ถ้าช่วงชั้นตรงกับรูปแบบประชากรจะเอนเอียง', strat: 'ทุกชั้นมีตัวแทนตามสัดส่วน เหมาะเมื่อสัดส่วนกลุ่มต่างกันชัดเจน', cluster: 'ประหยัดเวลาและค่าใช้จ่าย เหมาะประชากรจำนวนมาก กระจายกว้าง' })[st.m] + '</div></div>' +
+        '<div class="small muted">2567 ข้อ 137, 139 • 2568 ข้อ 146 • 2569 ข้อ 141</div>';
+      $$('[data-m]', el).forEach(function (b) { b.onclick = function () { st.m = b.dataset.m; pick(); f(); }; });
+      $('[data-r]', el).onclick = function () { pick(); f(); };
+    };
+    pick(); f();
+  },
   gpsfix: function (el) {
     el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>trilateration และการแปลงพิกัด DMS → DD</h3><div class="o"></div>';
     var S = [[60, 50], [240, 45], [150, 175]], R = [150, 118];
