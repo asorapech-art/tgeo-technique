@@ -365,6 +365,33 @@ function qStrip(t) { return String(t || '').replace(/\s*\[\[img:[^\]]+\]\]/g, ''
 try { new MutationObserver(function () { qFix(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
 function rich(t) { return esc(t || '').replace(/&lt;(\/?)(b|i|sub|sup)&gt;/g, '<$1$2>').replace(/\n/g, '<br>'); }
 var SIMS = {
+  lorenz: function (el) {
+    el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>สร้างเส้นโค้งลอเรนซ์ (Lorenz curve)</h3><div class="o"></div>';
+    var D = {
+      th: { n: 'รายได้ประชากรรายภาค (ตาราง 7.4)', r: [['ตะวันออกเฉียงเหนือ', 22522, 904119], ['เหนือ', 12037, 759400], ['ใต้', 9024, 846611], ['ตะวันตก', 3623, 350372], ['กลาง', 3008, 611413], ['กรุงเทพฯและปริมณฑล', 11377, 3576798], ['ตะวันออก', 4450, 1444598]] },
+      eq: { n: 'สมมติ: กระจายสม่ำเสมอ', r: [['A', 100, 1000], ['B', 200, 2000], ['C', 300, 3000], ['D', 400, 4000]] },
+      cc: { n: 'สมมติ: กระจุกตัวมาก', r: [['A', 400, 200], ['B', 300, 300], ['C', 200, 500], ['D', 100, 9000]] }
+    }, st = { k: 'th' };
+    var f = function () {
+      var r = D[st.k].r.map(function (a) { return a.concat([a[2] / a[1]]); }).sort(function (a, b) { return a[3] - b[3]; });
+      var sx = 0, sy = 0; r.forEach(function (a) { sx += a[1]; sy += a[2]; });
+      var cx = 0, cy = 0, pts = [[0, 0]], rows = '';
+      r.forEach(function (a) { cx += a[1] / sx * 100; cy += a[2] / sy * 100; pts.push([cx, cy]); rows += '<tr><td>' + a[0] + '</td><td>' + (a[1] / sx * 100).toFixed(1) + '</td><td>' + (a[2] / sy * 100).toFixed(1) + '</td><td>' + cx.toFixed(1) + '</td><td>' + cy.toFixed(1) + '</td></tr>'; });
+      var area = 0; for (var i = 1; i < pts.length; i++) area += (pts[i][0] - pts[i - 1][0]) * (pts[i][1] + pts[i - 1][1]) / 2;
+      var g = (5000 - area) / 5000, X = function (v) { return 30 + v * 2.2; }, Y = function (v) { return 240 - v * 2.2; };
+      $('.o', el).innerHTML = '<div class="chips">' + Object.keys(D).map(function (k) { return '<button class="btn btn-sm ' + (st.k === k ? '' : 'btn-ghost') + '" data-k="' + k + '">' + D[k].n + '</button>'; }).join(' ') + '</div>' +
+        '<svg viewBox="0 0 270 260" style="width:100%;max-width:360px;display:block;margin:6px auto;background:#f8fafc;border-radius:10px">' +
+        '<line x1="30" y1="240" x2="250" y2="240" stroke="#334155"/><line x1="30" y1="240" x2="30" y2="20" stroke="#334155"/>' +
+        '<line x1="30" y1="240" x2="250" y2="20" stroke="#dc2626" stroke-dasharray="4"/><text x="150" y="110" font-size="9" fill="#dc2626" transform="rotate(-45 150 110)">even distribution line</text>' +
+        '<polyline fill="rgba(37,99,235,.12)" stroke="#2563eb" stroke-width="2.5" points="' + pts.map(function (p) { return X(p[0]) + ',' + Y(p[1]); }).join(' ') + ' 250,240"/>' +
+        pts.map(function (p) { return '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="3" fill="#2563eb"/>'; }).join('') +
+        '<text x="140" y="256" font-size="9" text-anchor="middle">ร้อยละสะสม X (ประชากร)</text><text x="10" y="130" font-size="9" transform="rotate(-90 10 130)" text-anchor="middle">ร้อยละสะสม Y</text></svg>' +
+        '<table class="small" style="width:100%"><tr><th>เรียงตาม Y/X น้อย→มาก</th><th>%X</th><th>%Y</th><th>CX</th><th>CY</th></tr>' + rows + '</table>' +
+        '<div class="w">ดัชนีความไม่เท่าเทียม (พื้นที่ระหว่างเส้นทแยงกับเส้นโค้ง ÷ พื้นที่สามเหลี่ยม) ≈ <b>' + g.toFixed(2) + '</b><div class="small">ใกล้เส้นทแยงมุม 45° = กระจายสม่ำเสมอ • ห่างเส้นทแยงมาก = กระจุกตัว (localized)</div></div>';
+      $$('[data-k]', el).forEach(function (b) { b.onclick = function () { st.k = b.dataset.k; f(); }; });
+    };
+    f();
+  },
   tally: function (el) {
     el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>แบบแจงนับ (tally chart) — นับยานพาหนะที่ผ่านจุดสำรวจ</h3><div class="o"></div>';
     var T = ['รถยนต์', 'รถประจำทาง', 'รถตู้', 'รถบรรทุก', 'จักรยานยนต์', 'จักรยาน'], st = { c: [0, 0, 0, 0, 0, 0] };
