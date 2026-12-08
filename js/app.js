@@ -365,6 +365,25 @@ function qStrip(t) { return String(t || '').replace(/\s*\[\[img:[^\]]+\]\]/g, ''
 try { new MutationObserver(function () { qFix(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
 function rich(t) { return esc(t || '').replace(/&lt;(\/?)(b|i|sub|sup)&gt;/g, '<$1$2>').replace(/\n/g, '<br>'); }
 var SIMS = {
+  composite: function (el) {
+    el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>ภาพสีผสม: เลือกแบนด์ใส่แม่สี R G B</h3><div class="o"></div>';
+    var B = ['', 'B1 น้ำเงิน', 'B2 เขียว', 'B3 แดง', 'B4 อินฟราเรดใกล้', 'B5 อินฟราเรดคลื่นสั้น'];
+    var cls = [['🌳 ป่า/พืช', [4, 10, 5, 45, 22]], ['💧 น้ำ', [9, 8, 5, 2, 1]], ['🏙️ เมือง', [14, 16, 18, 22, 25]], ['🟫 ดินโล่ง', [10, 15, 22, 28, 35]], ['🔥 พื้นที่ไฟไหม้', [5, 6, 7, 8, 12]]];
+    var mx = [14, 16, 22, 45, 35];
+    var st = { r: 4, g: 5, b: 3 };
+    var f = function () {
+      var sel = function (k) { return '<select data-k="' + k + '">' + [1, 2, 3, 4, 5].map(function (i) { return '<option value="' + i + '"' + (st[k] === i ? ' selected' : '') + '>' + B[i] + '</option>'; }).join('') + '</select>'; };
+      var c = function (v, i) { return Math.min(255, Math.round(v[i - 1] / mx[i - 1] * 235)); };
+      var name = st.r === 3 && st.g === 2 && st.b === 1 ? 'ภาพสีผสมจริง (RGB 321)' : (st.r === 4 || st.g === 4 || st.b === 4 || st.r === 5 || st.g === 5 || st.b === 5) ? 'ภาพสีผสมเท็จ (RGB ' + st.r + st.g + st.b + ')' : 'ภาพสีผสม RGB ' + st.r + st.g + st.b;
+      $('.o', el).innerHTML = '<div class="small">🔴 R ' + sel('r') + '</div><div class="small">🟢 G ' + sel('g') + '</div><div class="small">🔵 B ' + sel('b') + '</div>' +
+        '<div class="chips" style="margin:6px 0"><button class="btn btn-sm btn-ghost" data-p="321">สีจริง 321</button> <button class="btn btn-sm btn-ghost" data-p="432">สีเท็จ 432</button> <button class="btn btn-sm btn-ghost" data-p="453">สีเท็จ 453</button></div>' +
+        '<div class="w"><b>' + name + '</b>' + cls.map(function (x) { var v = x[1]; return '<div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span style="display:inline-block;width:46px;height:24px;border-radius:6px;background:rgb(' + c(v, st.r) + ',' + c(v, st.g) + ',' + c(v, st.b) + ')"></span>' + x[0] + '</div>'; }).join('') + '</div>' +
+        '<div class="small muted">แบนด์ตามแบบ Landsat 5 TM • ค่าสะท้อนโดยประมาณ • ใส่ NIR ไว้ที่สีแดง → พืชเป็นสีแดง (ตารางที่ 3.6: ป่าไม้ RGB 453 = ส้มแดง • อ่างเก็บน้ำ = ดำ) • 2567 ข้อ 134 • 2569 ข้อ 137</div>';
+      $$('select', el).forEach(function (s) { s.onchange = function () { st[s.dataset.k] = +s.value; f(); }; });
+      $$('[data-p]', el).forEach(function (b) { b.onclick = function () { var p = b.dataset.p; st = { r: +p[0], g: +p[1], b: +p[2] }; f(); }; });
+    };
+    f();
+  },
   specsig: function (el) {
     el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>ลักษณะบ่งชี้เชิงสเปกตรัม: พืช ดิน น้ำ</h3><div class="o"></div>';
     var C = { veg: [[0.4, 5], [0.45, 4], [0.54, 12], [0.6, 7], [0.67, 4], [0.72, 30], [0.8, 48], [1.3, 45], [1.45, 22], [1.65, 33], [1.9, 10], [2.2, 20], [2.4, 12]],
