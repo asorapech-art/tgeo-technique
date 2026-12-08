@@ -365,6 +365,29 @@ function qStrip(t) { return String(t || '').replace(/\s*\[\[img:[^\]]+\]\]/g, ''
 try { new MutationObserver(function () { qFix(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
 function rich(t) { return esc(t || '').replace(/&lt;(\/?)(b|i|sub|sup)&gt;/g, '<$1$2>').replace(/\n/g, '<br>'); }
 var SIMS = {
+  specsig: function (el) {
+    el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>ลักษณะบ่งชี้เชิงสเปกตรัม: พืช ดิน น้ำ</h3><div class="o"></div>';
+    var C = { veg: [[0.4, 5], [0.45, 4], [0.54, 12], [0.6, 7], [0.67, 4], [0.72, 30], [0.8, 48], [1.3, 45], [1.45, 22], [1.65, 33], [1.9, 10], [2.2, 20], [2.4, 12]],
+      soil: [[0.4, 8], [0.5, 12], [0.6, 18], [0.8, 26], [1.0, 30], [1.3, 35], [1.45, 30], [1.6, 38], [1.9, 30], [2.2, 38], [2.4, 33]],
+      water: [[0.4, 9], [0.5, 8], [0.6, 5], [0.7, 2], [0.8, 1], [1.0, 0], [2.4, 0]] };
+    var at = function (a, x) { for (var i = 1; i < a.length; i++) if (x <= a[i][0]) { var p = a[i - 1], q = a[i]; return p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]); } return a[a.length - 1][1]; };
+    var st = { w: 0.85 };
+    var band = function (w) { return w < 0.5 ? 'สีน้ำเงิน (0.4–0.5)' : w < 0.6 ? 'สีเขียว (0.5–0.6)' : w < 0.7 ? 'สีแดง (0.6–0.7)' : w <= 1.3 ? 'อินฟราเรดใกล้ (0.7–1.3)' : 'อินฟราเรดคลื่นสั้น (1.3–3.0)'; };
+    var f = function () {
+      var path = function (a, col) { return '<polyline fill="none" stroke="' + col + '" stroke-width="2.5" points="' + a.map(function (p) { return (20 + (p[0] - 0.4) * 140) + ',' + (130 - p[1] * 2.2); }).join(' ') + '"/>'; };
+      var x = 20 + (st.w - 0.4) * 140, v = at(C.veg, st.w), s = at(C.soil, st.w), wa = at(C.water, st.w);
+      var top = [['พืช', v], ['ดิน', s], ['น้ำ', wa]].sort(function (a, b) { return b[1] - a[1]; })[0][0];
+      $('.o', el).innerHTML = '<svg viewBox="0 0 310 150" style="width:100%;max-width:420px;display:block;margin:auto;background:#f8fafc;border-radius:10px">' +
+        '<rect x="20" y="10" width="14" height="120" fill="#bfdbfe" opacity=".6"/><rect x="34" y="10" width="14" height="120" fill="#bbf7d0" opacity=".6"/><rect x="48" y="10" width="14" height="120" fill="#fecaca" opacity=".6"/>' +
+        path(C.veg, '#16a34a') + path(C.soil, '#a16207') + path(C.water, '#2563eb') + '<line x1="' + x + '" y1="8" x2="' + x + '" y2="132" stroke="#dc2626" stroke-dasharray="3"/>' +
+        '<text x="20" y="145" font-size="9">0.4</text><text x="76" y="145" font-size="9">0.8</text><text x="146" y="145" font-size="9">1.3</text><text x="230" y="145" font-size="9">1.9</text><text x="290" y="145" font-size="9">2.4 µm</text></svg>' +
+        '<input type="range" min="0.4" max="2.4" step="0.01" value="' + st.w + '" style="width:100%">' +
+        '<div class="w"><div>ความยาวคลื่น <b>' + st.w.toFixed(2) + ' µm</b> — ' + band(st.w) + '</div><div>🌿 พืช ≈ ' + Math.round(v) + '% • 🟫 ดิน ≈ ' + Math.round(s) + '% • 💧 น้ำ ≈ ' + Math.round(wa) + '%</div><div>สว่างที่สุดในภาพช่วงคลื่นนี้: <b>' + top + '</b></div></div>' +
+        '<div class="small muted">ค่าประมาณจากภาพที่ 3.7 • พืช: ดูดกลืนน้ำเงิน (0.45) และแดง (0.67) สะท้อนเขียว (0.54) สะท้อน NIR สูง 40–50% • ดิน: สะท้อนสูงกว่าน้ำและพืชในช่วงตามองเห็น • น้ำ: สะท้อนต่ำทุกช่วง สูงสุดเมื่อ &lt; 0.6 µm</div>';
+      var r = $('input', el); r.onchange = function () { st.w = +r.value; f(); };
+    };
+    f();
+  },
   photoscale: function (el) {
     el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>มาตราส่วนภาพถ่ายทางอากาศ</h3><div class="o"></div>';
     var st = { f: 152, H: 3000, h: 0, ov: 60, sl: 30 };
