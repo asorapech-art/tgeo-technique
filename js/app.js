@@ -258,7 +258,7 @@ function W(w, p, i) {
       return '<div class="w ' + (w.tag ? 'exam' : '') + '"><span class="wtag">' + esc(w.tag || '🤔 เช็กความเข้าใจ') + '</span>' + (w.fig ? figHTML(u, w.fig) : '') + exImg(w.tag) + '<div class="q">' + esc(w.q) + '</div>' +
         w.c.map(function (c, ci) { var cls = ch === undefined ? '' : ci === w.a ? 'right' : ci === ch ? 'wrong' : 'dim';
           return '<button class="opt ' + cls + '" ' + (ch !== undefined ? 'disabled' : '') + ' data-ans="' + p + ',' + i + ',' + ci + '"><b>' + L[ci] + '</b><span>' + esc(c) + '</span></button>'; }).join('') +
-        (ch !== undefined ? '<div class="fb ' + (ch === w.a ? 'ok' : 'bad') + '">' + (ch === w.a ? '✔ ถูกต้อง! ' : '✘ ยังไม่ถูก คำตอบคือ ' + L[w.a] + ' “' + esc(w.c[w.a]) + '” — ') + esc(w.e || '').replace(/\n/g, '<br>') + '</div>' : '') + '</div>';
+        (ch !== undefined ? '<div class="fb ' + (ch === w.a ? 'ok' : 'bad') + '">' + (ch === w.a ? '✔ ถูกต้อง! ' : '✘ ยังไม่ถูก คำตอบคือ ' + L[w.a] + ' “' + esc(w.c[w.a]) + '” — ') + rich(w.e) + '</div>' : '') + '</div>';
     case 'hotspot':
       var f = u.figures[w.fig];
       return '<div class="w" data-w="hotspot" data-k="' + k + '"><span class="wtag">👆 ' + esc(w.title || 'แตะจุดบนภาพ') + '</span>' +
@@ -363,7 +363,50 @@ function qFix(root) {
 }
 function qStrip(t) { return String(t || '').replace(/\s*\[\[img:[^\]]+\]\]/g, ''); }
 try { new MutationObserver(function () { qFix(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+function rich(t) { return esc(t || '').replace(/&lt;(\/?)(b|i|sub|sup)&gt;/g, '<$1$2>').replace(/\n/g, '<br>'); }
 var SIMS = {
+  scalecalc: function (el) {
+    el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>เครื่องคิดมาตราส่วน</h3><div class="o"></div>';
+    var st = { d: 50000, m: 7.5 };
+    var fmt = function (v) { return (Math.round(v * 1000) / 1000).toLocaleString('th-TH'); };
+    var f = function () {
+      var cm = st.m * st.d, km = cm / 100000, kind = st.d > 1000000 ? 'มาตราส่วนเล็ก (เล็กกว่า 1:1,000,000)' : (st.d >= 250000 ? 'มาตราส่วนกลาง (1:250,000 – 1:1,000,000)' : 'มาตราส่วนใหญ่ (ใหญ่กว่า 1:250,000)');
+      var pen = 0.2 * st.d / 1000;
+      $('.o', el).innerHTML = '<div class="small">มาตราส่วน 1 : <input type="number" data-k="d" value="' + st.d + '" min="100" step="100" style="width:120px"></div>' +
+        '<div class="chips">' + [4000, 25000, 50000, 100000, 250000, 400000, 1000000].map(function (v) { return '<button class="btn btn-sm btn-ghost' + (v === st.d ? ' on' : '') + '" data-v="' + v + '">1:' + v.toLocaleString() + '</button>'; }).join(' ') + '</div>' +
+        '<div class="small" style="margin-top:6px">ระยะบนแผนที่ <input type="number" data-k="m" value="' + st.m + '" step="0.1" style="width:80px"> ซม.</div>' +
+        '<div class="w"><div>📏 มาตราส่วนคำพูด: <b>1 ซม. ต่อ ' + (st.d >= 100000 ? fmt(st.d / 100000) + ' กม.' : fmt(st.d / 100) + ' ม.') + '</b></div>' +
+        '<div>🗺️ ระยะจริง = ' + st.m + ' × ' + st.d.toLocaleString() + ' = ' + fmt(cm) + ' ซม. = <b>' + fmt(km) + ' กม.</b></div>' +
+        '<div>🚗 ขับรถ 60 กม./ชม. ใช้เวลา ≈ <b>' + fmt(km) + ' นาที</b></div>' +
+        '<div>🖊️ เส้นปากกา 0.2 มม. กว้างจริง <b>' + fmt(pen) + ' ม.</b></div>' +
+        '<div>🏷️ ' + kind + '</div></div>' +
+        '<div class="small muted">ระยะจริง = ระยะบนแผนที่ × ตัวหาร • ซม. → กม. หาร 100,000 • ตัวหารยิ่งมาก มาตราส่วนยิ่งเล็ก • 2568 ข้อ 142, 145, 148 • 2569 ข้อ 123–124</div>';
+      $$('[data-v]', el).forEach(function (b) { b.onclick = function () { st.d = +b.dataset.v; f(); }; });
+      $$('input[data-k]', el).forEach(function (i) { i.onchange = function () { var v = parseFloat(i.value); if (v > 0) { st[i.dataset.k] = v; f(); } }; });
+    };
+    f();
+  },
+  azimuth: function (el) {
+    el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>มุมแอซิมัท มุมแบริง และทิศเหนือ 3 ชนิด</h3><div class="o"></div>';
+    var st = { a: 217, mn: 1.35 };
+    var f = function () {
+      var a = st.a, b, q;
+      if (a <= 90) b = 'N ' + a + '° E'; else if (a <= 180) b = 'S ' + (180 - a) + '° E'; else if (a <= 270) b = 'S ' + (a - 180) + '° W'; else b = 'N ' + (360 - a) + '° W';
+      q = a < 90 ? 'NE' : a < 180 ? 'SE' : a < 270 ? 'SW' : 'NW';
+      var back = (a + 180) % 360, mag = a - st.mn; mag = (mag + 360) % 360;
+      var dm = function (x) { var d = Math.floor(x), m = Math.round((x - d) * 60); if (m === 60) { d++; m = 0; } return d + '° ' + m + '′'; };
+      var r = a * Math.PI / 180, x = 110 + 85 * Math.sin(r), y = 110 - 85 * Math.cos(r);
+      $('.o', el).innerHTML = '<svg viewBox="0 0 220 220" style="width:200px;display:block;margin:auto"><circle cx="110" cy="110" r="90" fill="#f8fafc" stroke="#94a3b8"/>' +
+        ['N', 'E', 'S', 'W'].map(function (t, k) { var rr = k * Math.PI / 2; return '<text x="' + (106 + 100 * Math.sin(rr)) + '" y="' + (114 - 100 * Math.cos(rr)) + '" font-size="12" fill="#475569">' + t + '</text>'; }).join('') +
+        '<line x1="110" y1="110" x2="110" y2="20" stroke="#0f172a" stroke-width="2"/><line x1="110" y1="110" x2="' + x + '" y2="' + y + '" stroke="#dc2626" stroke-width="3"/><circle cx="110" cy="110" r="4" fill="#0f172a"/></svg>' +
+        '<input type="range" min="0" max="359" value="' + a + '" data-k="a" style="width:100%">' +
+        '<div class="w"><div>🧭 แอซิมัท (วัดจากเหนือตามเข็มนาฬิกา): <b>' + a + '°</b> (จตุภาค ' + q + ')</div><div>📐 มุมแบริง: <b>' + b + '</b></div><div>↩️ มุมกลับ (back azimuth): <b>' + back + '°</b></div>' +
+        '<div style="margin-top:6px">ถ้าทิศเหนือแม่เหล็กอยู่ทาง<b>ตะวันออก</b>ของทิศเหนือจริง <input type="number" step="0.05" value="' + st.mn + '" data-k="mn" style="width:70px">° → แอซิมัทแม่เหล็ก = ' + a + '° − ' + dm(st.mn) + ' = <b>' + dm(mag) + '</b></div></div>' +
+        '<div class="small muted">เหนือแม่เหล็กอยู่ตะวันออก → ลบ • อยู่ตะวันตก → บวก • 2567 ข้อ 112 (217°) และข้อ 119 (110° − 1°21′ = 108°39′)</div>';
+      $$('[data-k]', el).forEach(function (i) { i.oninput = function () { var v = parseFloat(i.value); if (!isNaN(v)) { st[i.dataset.k] = v; } }; i.onchange = function () { f(); }; });
+    };
+    f();
+  },
 };
 
 /* ---------------- games ---------------- */
@@ -469,7 +512,7 @@ function quizResult(r, items) {
   var u = QZ.u, st = QZ.st, L = 'กขคง';
   var head = '<div class="center"><div class="score">' + r.score + '/' + r.full + '</div><div class="mitr" style="font-size:20px">' + r.percent + '%</div>' + (r.fast ? '<p class="fb bad">⚠️ ทำเสร็จเร็วผิดปกติ (' + r.seconds + ' วินาที) ระบบบันทึกคะแนนไว้แต่ไม่นับผ่านและไม่ออกเกียรติบัตร ลองทำใหม่อย่างตั้งใจ</p>' : '') + '<p>' + (st === 'pre' ? 'บันทึกคะแนนก่อนเรียนแล้ว ไปเรียนเนื้อหากัน!' : r.passed ? '🎉 ผ่านเกณฑ์ ' + CFG.passPercent + '%' + (r.newCert ? ' • ได้รับเกียรติบัตร ' + esc(r.newCert) : '') : 'ยังไม่ถึง ' + CFG.passPercent + '% ทบทวนแล้วลองใหม่ได้') + '</p></div>';
   var rev = QZ.bank.map(function (q, i) { var ch = QZ.ans[i];
-    return '<div class="w"><div class="q">' + (i + 1) + '. ' + esc(q.q) + (q.src ? ' <span class="pill">' + esc(q.src) + '</span>' : '') + '</div>' + q.c.map(function (c, ci) { return '<div class="opt ' + (ci === q.a ? 'right' : ci === ch ? 'wrong' : 'dim') + '"><b>' + (q.abcd ? 'ABCD' : L)[ci] + '</b><span>' + esc(c) + '</span></div>'; }).join('') + (q.e ? '<div class="fb ' + (ch === q.a ? 'ok' : 'bad') + '">' + esc(q.e).replace(/\n/g, '<br>') + '</div>' : '') + '</div>'; }).join('');
+    return '<div class="w"><div class="q">' + (i + 1) + '. ' + esc(q.q) + (q.src ? ' <span class="pill">' + esc(q.src) + '</span>' : '') + '</div>' + q.c.map(function (c, ci) { return '<div class="opt ' + (ci === q.a ? 'right' : ci === ch ? 'wrong' : 'dim') + '"><b>' + (q.abcd ? 'ABCD' : L)[ci] + '</b><span>' + esc(c) + '</span></div>'; }).join('') + (q.e ? '<div class="fb ' + (ch === q.a ? 'ok' : 'bad') + '">' + rich(q.e) + '</div>' : '') + '</div>'; }).join('');
   render('<div class="card">' + head + '<div class="row" style="justify-content:center">' + (r.passed && /E$/.test(st) ? '<button class="btn" id="bGo">ไปต่อ ▶</button>' : '') + (st !== 'pre' ? '<button class="btn-ghost" id="bAgain">🔄 ทำอีกครั้ง</button>' : '') + (r.newCert ? '<button class="btn-earth" id="bC">🏅 ดูเกียรติบัตร</button>' : '') + '<button class="btn-ghost" id="bMap">แผนที่หน่วย</button></div></div>' +
     '<div class="card"><h3>เฉลยและคำอธิบาย</h3>' + rev + '</div>');
   if (r.passed && st !== 'post' && st !== 'pre') cheer();
@@ -535,7 +578,7 @@ function mockEnd(timeout) {
   var rows = units.map(function (u) { var p = per[u], r = Math.round(p[0] * 100 / p[1]), c = r >= 70 ? 'var(--ok)' : r >= 50 ? '#d97706' : 'var(--earth)';
     return '<div style="margin:6px 0"><div class="row small" style="justify-content:space-between"><span><b>' + esc(u) + '</b> ' + esc(d.units[u] || '') + '</span><b style="color:' + c + '">' + p[0] + '/' + p[1] + '</b></div><div class="bar"><i style="width:' + r + '%;background:' + c + '"></i></div></div>'; }).join('');
   var rev = MK.bank.map(function (q, i) { var ch = MK.ans[i], ok = ch === q.a, real = !!q.s;
-    return '<div class="w" data-ok="' + (ok ? 1 : 0) + '">' + (real ? exImg(q.s) : '') + '<div class="q">' + (i + 1) + '. ' + esc(q.q) + ' <span class="pill">' + esc(real ? q.s.replace('TGeo ', '') : 'คู่ขนาน') + ' • หน่วย ' + esc(q.u) + '</span></div>' + q.c.map(function (c, ci) { return '<div class="opt ' + (ci === q.a ? 'right' : ci === ch ? 'wrong' : 'dim') + '"><b>' + (real ? 'ABCD' : L)[ci] + '</b><span>' + esc(c) + '</span></div>'; }).join('') + (q.e ? '<div class="fb ' + (ok ? 'ok' : 'bad') + '">' + esc(q.e).replace(/\n/g, '<br>') + '</div>' : '') + '</div>'; }).join('');
+    return '<div class="w" data-ok="' + (ok ? 1 : 0) + '">' + (real ? exImg(q.s) : '') + '<div class="q">' + (i + 1) + '. ' + esc(q.q) + ' <span class="pill">' + esc(real ? q.s.replace('TGeo ', '') : 'คู่ขนาน') + ' • หน่วย ' + esc(q.u) + '</span></div>' + q.c.map(function (c, ci) { return '<div class="opt ' + (ci === q.a ? 'right' : ci === ch ? 'wrong' : 'dim') + '"><b>' + (real ? 'ABCD' : L)[ci] + '</b><span>' + esc(c) + '</span></div>'; }).join('') + (q.e ? '<div class="fb ' + (ok ? 'ok' : 'bad') + '">' + rich(q.e) + '</div>' : '') + '</div>'; }).join('');
   render('<div class="card center"><div class="muted mitr">📝 ' + esc(MK.title) + (timeout ? ' • หมดเวลา' : '') + '</div><div class="score">' + sc + '/' + n + '</div><div class="mitr" style="font-size:22px">' + pct + '%</div><p class="muted">ใช้เวลา ' + Math.floor(used / 60) + ' นาที ' + used % 60 + ' วินาที • ' + (pct >= 70 ? '🎉 ยอดเยี่ยม พร้อมสอบ' : pct >= 50 ? '💪 ใกล้แล้ว ทบทวนหน่วยที่อ่อน' : '📚 ทบทวนหน่วยที่อ่อนแล้วลองใหม่') + '</p>' +
     (weak.length ? '<div class="small"><b>ควรทบทวน:</b> ' + weak.map(function (u) { return '<button class="btn-ghost btn-sm" data-unit="' + esc(u) + '">หน่วย ' + esc(u) + '</button>'; }).join(' ') + '</div>' : '') +
     '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="mkAgain">🔄 สอบชุดใหม่</button><button class="btn-ghost" id="mkHome">หน้าหลัก</button></div></div>' +
@@ -612,7 +655,7 @@ function bankCard() {
     $$('[data-bk]').forEach(function (x, j) { x.disabled = true; x.classList.add(j === a ? 'right' : j === ci ? 'wrong' : 'dim'); });
     bankMark({ q: it.q, c: it.c, a: it.a, e: it.e, src: it.src, u: it.u }, ok); BR.n++; if (ok) { BR.ok++; cheer(); }
     var left = bankGet().items[k];
-    $('#bkFb').innerHTML = '<div class="fb ' + (ok ? 'ok' : 'bad') + '">' + (ok ? (left ? '✔ ถูกต้อง! กลับมาทวนอีกครั้งพรุ่งนี้' : '✔ ถูกต้อง 2 ครั้งติด — พิชิตข้อนี้แล้ว 🏆') : '✘ คำตอบคือ ' + L[a] + ' “' + esc(c[a]) + '” — กลับมาทวนอีกครั้งในรอบนี้') + (it.e ? '<br>' + esc(it.e).replace(/\n/g, '<br>') : '') + '</div><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" id="bkNext">' + (BR.i + 1 < BR.keys.length ? 'ข้อต่อไป ▶' : 'สรุปผล') + '</button></div>';
+    $('#bkFb').innerHTML = '<div class="fb ' + (ok ? 'ok' : 'bad') + '">' + (ok ? (left ? '✔ ถูกต้อง! กลับมาทวนอีกครั้งพรุ่งนี้' : '✔ ถูกต้อง 2 ครั้งติด — พิชิตข้อนี้แล้ว 🏆') : '✘ คำตอบคือ ' + L[a] + ' “' + esc(c[a]) + '” — กลับมาทวนอีกครั้งในรอบนี้') + (it.e ? '<br>' + rich(it.e) : '') + '</div><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" id="bkNext">' + (BR.i + 1 < BR.keys.length ? 'ข้อต่อไป ▶' : 'สรุปผล') + '</button></div>';
     if (!ok && BR.keys.length < 30) BR.keys.push(k);
     $('#bkNext').onclick = function () { BR.i++; BR.i < BR.keys.length ? bankCard() : bankEnd(); };
     $('#bkNext').scrollIntoView({ behavior: 'smooth', block: 'center' });
