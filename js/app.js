@@ -365,6 +365,24 @@ function qStrip(t) { return String(t || '').replace(/\s*\[\[img:[^\]]+\]\]/g, ''
 try { new MutationObserver(function () { qFix(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
 function rich(t) { return esc(t || '').replace(/&lt;(\/?)(b|i|sub|sup)&gt;/g, '<$1$2>').replace(/\n/g, '<br>'); }
 var SIMS = {
+  gisbuffer: function (el) {
+    el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>buffer + intersect: บ้านที่ได้รับผลกระทบจากเสียงสนามบิน</h3><div class="o"></div>';
+    var H = [], s = 7; for (var i = 0; i < 40; i++) { s = (s * 9301 + 49297) % 233280; var x = 10 + s / 233280 * 280; s = (s * 9301 + 49297) % 233280; H.push([x, 10 + s / 233280 * 180]); }
+    var st = { r: 5, ax: 150, ay: 100 };
+    var f = function () {
+      var px = st.r * 12, inn = H.filter(function (h) { var dx = h[0] - st.ax, dy = h[1] - st.ay; return Math.sqrt(dx * dx + dy * dy) <= px; });
+      $('.o', el).innerHTML = '<svg viewBox="0 0 300 200" style="width:100%;max-width:420px;display:block;margin:auto;background:#f0fdf4;border-radius:10px;cursor:crosshair">' +
+        '<circle cx="' + st.ax + '" cy="' + st.ay + '" r="' + px + '" fill="#fecaca" fill-opacity=".55" stroke="#dc2626" stroke-dasharray="4"/>' +
+        H.map(function (h) { var dx = h[0] - st.ax, dy = h[1] - st.ay, d = Math.sqrt(dx * dx + dy * dy) <= px; return '<rect x="' + (h[0] - 3) + '" y="' + (h[1] - 3) + '" width="6" height="6" fill="' + (d ? '#dc2626' : '#64748b') + '"/>'; }).join('') +
+        '<text x="' + (st.ax - 7) + '" y="' + (st.ay + 6) + '" font-size="16">✈️</text><text x="6" y="194" font-size="9" fill="#475569">มาตราส่วนสมมติ • แตะแผนที่เพื่อย้ายสนามบิน</text></svg>' +
+        '<div class="small">รัศมี buffer <b>' + st.r + ' กม.</b><input type="range" min="1" max="10" value="' + st.r + '" style="width:100%"></div>' +
+        '<div class="w"><div>① <b>buffer</b> จุดสนามบิน ' + st.r + ' กม. → ได้ชั้นข้อมูลพื้นที่วงกลม</div><div>② <b>intersect</b> กับชั้นข้อมูลบ้าน → บ้านในรัศมี <b>' + inn.length + ' หลัง</b> จาก ' + H.length + ' หลัง</div></div>' +
+        '<div class="small muted">buffer = สร้างแนวกันชนรอบจุด/เส้น/พื้นที่ตามระยะ • intersect = เก็บเฉพาะส่วนที่ซ้อนทับ • 2569 ข้อ 146 • 2567 ข้อ 127 (buffer แนวถนนหาพื้นที่เวนคืน)</div>';
+      var r = $('input', el); r.onchange = function () { st.r = +r.value; f(); };
+      var sv = $('svg', el); sv.onclick = function (e) { var b = sv.getBoundingClientRect(); st.ax = Math.round((e.clientX - b.left) / b.width * 300); st.ay = Math.round((e.clientY - b.top) / b.height * 200); f(); };
+    };
+    f();
+  },
   composite: function (el) {
     el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>ภาพสีผสม: เลือกแบนด์ใส่แม่สี R G B</h3><div class="o"></div>';
     var B = ['', 'B1 น้ำเงิน', 'B2 เขียว', 'B3 แดง', 'B4 อินฟราเรดใกล้', 'B5 อินฟราเรดคลื่นสั้น'];
