@@ -365,6 +365,24 @@ function qStrip(t) { return String(t || '').replace(/\s*\[\[img:[^\]]+\]\]/g, ''
 try { new MutationObserver(function () { qFix(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
 function rich(t) { return esc(t || '').replace(/&lt;(\/?)(b|i|sub|sup)&gt;/g, '<$1$2>').replace(/\n/g, '<br>'); }
 var SIMS = {
+  photoscale: function (el) {
+    el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>มาตราส่วนภาพถ่ายทางอากาศ</h3><div class="o"></div>';
+    var st = { f: 152, H: 3000, h: 0, ov: 60, sl: 30 };
+    var f = function () {
+      var hg = st.H - st.h, S = hg / (st.f / 1000), cov = 0.23 * S, base = cov * (1 - st.ov / 100), gap = cov * (1 - st.sl / 100);
+      var sl = function (k, lb, mn, mx, stp, u) { return '<div class="small">' + lb + ' <b>' + st[k].toLocaleString() + ' ' + u + '</b><input type="range" min="' + mn + '" max="' + mx + '" step="' + stp + '" value="' + st[k] + '" data-k="' + k + '" style="width:100%"></div>'; };
+      var bw = Math.max(20, Math.min(200, cov / 40));
+      $('.o', el).innerHTML = sl('f', 'ความยาวโฟกัส f', 85, 305, 1, 'มม.') + sl('H', 'ความสูงบินจากระดับทะเล H', 500, 10000, 100, 'ม.') + sl('h', 'ความสูงพื้นที่ h', 0, 2000, 50, 'ม.') + sl('ov', 'ส่วนซ้อน (endlap)', 0, 80, 5, '%') + sl('sl', 'ส่วนเกย (sidelap)', 0, 60, 5, '%') +
+        '<svg viewBox="0 0 300 120" style="width:100%;max-width:340px;display:block;margin:6px auto"><polygon points="150,10 ' + (150 - bw / 2) + ',100 ' + (150 + bw / 2) + ',100" fill="#bae6fd" opacity=".7"/><circle cx="150" cy="10" r="5" fill="#0f172a"/><rect x="0" y="100" width="300" height="12" fill="#86efac"/><text x="155" y="60" font-size="10">H − h = ' + hg.toLocaleString() + ' ม.</text></svg>' +
+        '<div class="w"><div>📐 มาตราส่วน = f ÷ (H − h) = ' + st.f + ' มม. ÷ ' + hg.toLocaleString() + ' ม. = <b>1 : ' + Math.round(S).toLocaleString() + '</b></div>' +
+        '<div>🖼️ ภาพ 23 × 23 ซม. ครอบคลุมพื้นดิน ≈ <b>' + (Math.round(cov / 10) / 100).toLocaleString() + ' × ' + (Math.round(cov / 10) / 100).toLocaleString() + ' กม.</b></div>' +
+        '<div>✈️ ระยะเลื่อนระหว่างภาพ (air base) ≈ ' + (Math.round(base / 10) / 100) + ' กม. • ระยะห่างแนวบิน ≈ ' + (Math.round(gap / 10) / 100) + ' กม.</div>' +
+        '<div>' + (st.ov >= 55 ? '✅ ส่วนซ้อนพอสำหรับมองภาพสามมิติ' : '⚠️ ส่วนซ้อนน้อยกว่า 50–60% มองภาพสามมิติไม่ได้ทั้งภาพ') + ' • ' + (st.sl >= 20 ? '✅ ส่วนเกยกันพื้นที่ขาดหาย' : '⚠️ ส่วนเกยน้อย เสี่ยงพื้นที่ขาดหาย') + '</div></div>' +
+        '<div class="small muted">บินสูงขึ้น → ตัวหารมาก มาตราส่วนเล็ก ครอบคลุมกว้าง รายละเอียดน้อย • เลนส์ยาวขึ้น → มาตราส่วนใหญ่ขึ้น • 2567 ข้อ 121–122 • 2568 ข้อ 132 • 2569 ข้อ 130, 132</div>';
+      $$('input[data-k]', el).forEach(function (i) { i.onchange = function () { st[i.dataset.k] = +i.value; if (st.h >= st.H) st.h = st.H - 100; f(); }; });
+    };
+    f();
+  },
   utmcalc: function (el) {
     el.innerHTML = '<span class="wtag">🧪 จำลอง</span><h3>เครื่องคิดพิกัด UTM: ระยะทางและทิศทาง</h3><div class="o"></div>';
     var st = { e1: 213000, n1: 1522000, e2: 216000, n2: 1526000 };
