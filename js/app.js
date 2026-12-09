@@ -51,7 +51,7 @@ function afterAuth(r) {
 function logout() { call('logout', {}, true).finally(function () { TOKEN = null; ME = null; store('tgeot_token', null); $('#who').innerHTML = ''; showLogin(); }); }
 
 /* ---------------- login ---------------- */
-var STRATA = '<svg class="strata" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C80 20 160 55 240 35 S360 25 400 38 V120 H0Z" fill="#c2410c"/><path d="M0 62 C90 48 170 78 260 60 S360 52 400 64 V120 H0Z" fill="#ea8a3a"/><path d="M0 84 C100 74 190 96 280 84 S370 78 400 86 V120 H0Z" fill="#f2c27b"/><path d="M0 102 C120 96 220 110 300 102 S380 98 400 104 V120 H0Z" fill="#7c2d12"/></svg>';
+var STRATA = '<svg class="strata" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C80 20 160 55 240 35 S360 25 400 38 V120 H0Z" fill="#1d63c9"/><path d="M0 62 C90 48 170 78 260 60 S360 52 400 64 V120 H0Z" fill="#ea8a3a"/><path d="M0 84 C100 74 190 96 280 84 S370 78 400 86 V120 H0Z" fill="#f2c27b"/><path d="M0 102 C120 96 220 110 300 102 S380 98 400 104 V120 H0Z" fill="#7c2d12"/></svg>';
 var PROVINCES = 'กรุงเทพมหานคร,กระบี่,กาญจนบุรี,กาฬสินธุ์,กำแพงเพชร,ขอนแก่น,จันทบุรี,ฉะเชิงเทรา,ชลบุรี,ชัยนาท,ชัยภูมิ,ชุมพร,เชียงราย,เชียงใหม่,ตรัง,ตราด,ตาก,นครนายก,นครปฐม,นครพนม,นครราชสีมา,นครศรีธรรมราช,นครสวรรค์,นนทบุรี,นราธิวาส,น่าน,บึงกาฬ,บุรีรัมย์,ปทุมธานี,ประจวบคีรีขันธ์,ปราจีนบุรี,ปัตตานี,พระนครศรีอยุธยา,พะเยา,พังงา,พัทลุง,พิจิตร,พิษณุโลก,เพชรบุรี,เพชรบูรณ์,แพร่,ภูเก็ต,มหาสารคาม,มุกดาหาร,แม่ฮ่องสอน,ยโสธร,ยะลา,ร้อยเอ็ด,ระนอง,ระยอง,ราชบุรี,ลพบุรี,ลำปาง,ลำพูน,เลย,ศรีสะเกษ,สกลนคร,สงขลา,สตูล,สมุทรปราการ,สมุทรสงคราม,สมุทรสาคร,สระแก้ว,สระบุรี,สิงห์บุรี,สุโขทัย,สุพรรณบุรี,สุราษฎร์ธานี,สุรินทร์,หนองคาย,หนองบัวลำภู,อ่างทอง,อำนาจเจริญ,อุดรธานี,อุตรดิตถ์,อุทัยธานี,อุบลราชธานี'.split(',');
 function showLogin(tab) {
   var gopt = CFG.grades.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
@@ -193,7 +193,7 @@ function openUnit(code) {
     h += '<div class="lessonhead">ปิดหน่วย</div>' + row('post', 'แบบทดสอบหลังเรียน', 'สุ่ม ' + Math.min(CFG.testCount, u.test.length) + ' ข้อ • ผ่าน ' + CFG.passPercent + '% รับเกียรติบัตร สอบซ้ำได้');
     var task = u.task ? '<div class="st"><div class="ic">📎</div><div class="grow"><b>ใบงาน: ' + esc(u.task.title) + '</b><small>ส่งได้ตลอด ไม่บังคับต่อการปลดล็อก</small></div><button class="btn-ghost btn-sm" id="bTask">เปิด</button></div>' : '';
     var cert = p.cert ? '<div class="st done"><div class="ic">🏅</div><div class="grow"><b>เกียรติบัตรหน่วย ' + esc(code) + '</b><small>' + esc(p.cert) + '</small></div><button class="btn-earth btn-sm" id="bCert">ดู/พิมพ์</button></div>' : '';
-    render('<button class="btn-ghost btn-sm" id="bBack">← หน้าหลัก</button><div class="hero" style="margin-top:10px;background:linear-gradient(160deg,' + (u.color || '#0e5a6b') + ',#0a3f4c)"><div class="mitr" style="opacity:.85">หน่วย ' + esc(u.code) + ' • ตำราภูมิศาสตร์เทคนิค สอวน. หน้า ' + esc(u.pages) + '</div><h1 style="font-size:28px">' + esc(u.icon || '') + ' ' + esc(u.title) + '</h1><p style="margin:0">🎯 ' + esc(u.goal) + '</p></div>' +
+    render('<button class="btn-ghost btn-sm" id="bBack">← หน้าหลัก</button><div class="hero" style="margin-top:10px;background:linear-gradient(160deg,var(--brand),var(--brand-dk))"><div class="mitr" style="opacity:.85">หน่วย ' + esc(u.code) + ' • ตำราภูมิศาสตร์เทคนิค สอวน. หน้า ' + esc(u.pages) + '</div><h1 style="font-size:28px">' + esc(u.icon || '') + ' ' + esc(u.title) + '</h1><p style="margin:0">🎯 ' + esc(u.goal) + '</p></div>' +
       '<div class="card" style="margin-top:14px"><div class="steps">' + h + task + cert + '</div></div>');
     $('#bBack').onclick = goHome;
     $$('[data-st]').forEach(function (b) { b.onclick = function () { goStep(u, b.dataset.st); }; });
@@ -1169,7 +1169,7 @@ function teacherUnit(u, show) {
     if (g.type === 'match') return g.pairs.map(function (it) { return '<li>' + esc(it[0]) + ' ↔ <b>' + esc(it[1]) + '</b></li>'; }).join('');
     if (g.type === 'sort') return g.items.map(function (it) { return '<li>' + esc(it[0]) + ' → <b>' + esc(g.cats[it[1]]) + '</b></li>'; }).join('');
     return '<li class="muted">เกมระบุชนิดหิน (สุ่มจากภาพ)</li>'; };
-  var h = '<button class="btn-ghost btn-sm" id="bBack">← งานรายหน่วย</button><div class="hero" style="margin-top:10px;background:linear-gradient(160deg,' + (u.color || '#0e5a6b') + ',#0a3f4c)"><div class="mitr" style="opacity:.85">👁 มุมมองครู • หน่วย ' + esc(u.code) + ' • ตำราหน้า ' + esc(u.pages) + '</div><h1 style="font-size:26px">' + esc(u.icon || '') + ' ' + esc(u.title) + '</h1><p style="margin:0">🎯 ' + esc(u.goal) + '</p></div>' +
+  var h = '<button class="btn-ghost btn-sm" id="bBack">← งานรายหน่วย</button><div class="hero" style="margin-top:10px;background:linear-gradient(160deg,var(--brand),var(--brand-dk))"><div class="mitr" style="opacity:.85">👁 มุมมองครู • หน่วย ' + esc(u.code) + ' • ตำราหน้า ' + esc(u.pages) + '</div><h1 style="font-size:26px">' + esc(u.icon || '') + ' ' + esc(u.title) + '</h1><p style="margin:0">🎯 ' + esc(u.goal) + '</p></div>' +
     '<div class="card" style="margin-top:14px"><div class="steps">';
   u.lessons.forEach(function (l, i) {
     h += '<div class="lessonhead">บทเรียน ' + u.code + '.' + (i + 1) + ' ' + esc(l.title) + '</div>' +
