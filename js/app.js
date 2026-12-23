@@ -572,17 +572,17 @@ var SCR = { data: {}, key: '', st: null };
 function scrHash(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 'q' + (h >>> 0).toString(36); }
 function scrText(q) { var c = q.cloneNode(true); $$('.say,.scrbtn,.pill', c).forEach(function (x) { x.remove(); }); return c.textContent.replace(/🔈/g, '').replace(/\s+/g, ' ').trim(); }
 function scrScan(root) {
-  $$('.w > .q, .exqt', root || document).forEach(function (q) {
+  $$('.w > .q', root || document).forEach(function (q) {
     if (q.closest('.no-scr,#scr')) return;
     var at = q.nextElementSibling && q.nextElementSibling.tagName === 'IMG' ? q.nextElementSibling : q;
     if (at.nextElementSibling && at.nextElementSibling.classList.contains('scrbtn')) return;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'scrbtn no-say'; b.dataset.k = scrHash(scrText(q).replace(/^\d+\.\s*/, ''));
-    b.innerHTML = '✏️ กระดาษทด' + (SCR.data[b.dataset.k] && SCR.data[b.dataset.k].s.length ? ' <i>•</i>' : '');
+    b.textContent = '✏️'; b.title = 'กระดาษทด'; b.setAttribute('aria-label', 'กระดาษทด'); b.classList.toggle('has', !!(SCR.data[b.dataset.k] && SCR.data[b.dataset.k].s.length));
     b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); scrOpen(b.dataset.k, scrText(q)); };
     at.insertAdjacentElement('afterend', b);
   });
 }
-(function () { try { new MutationObserver(function () { clearTimeout(SCR.t); SCR.t = setTimeout(function () { scrScan(document.getElementById('main') || document.body); var ex = $$('.exqt'); if (SCR.el && ex.length === 1) { var k = scrHash(scrText(ex[0])); if (k !== SCR.key) SCR.go(k, scrText(ex[0])); } if (SCR.el && !$$('.scrbtn').length) SCR.close(); }, 150); }).observe(document.getElementById('main') || document.body, { childList: true, subtree: true }); } catch (e) {} })();
+(function () { try { new MutationObserver(function () { clearTimeout(SCR.t); SCR.t = setTimeout(function () { scrScan(document.getElementById('main') || document.body); var ex = $$('.exqt'); if (SCR.el && ex.length === 1) { var k = scrHash(scrText(ex[0])); if (k !== SCR.key) SCR.go(k, scrText(ex[0])); } if (SCR.el && !$$('.scrbtn').length && !ex.length) SCR.close(); }, 150); }).observe(document.getElementById('main') || document.body, { childList: true, subtree: true }); } catch (e) {} })();
 function scrOpen(key, qtext) {
   if (SCR.el) return SCR.go(key, qtext);
   SCR.key = key; var D = SCR.data[key] = SCR.data[key] || { s: [], redo: [], bg: 'grid' };
@@ -645,7 +645,7 @@ function scrOpen(key, qtext) {
     evs.forEach(function (x) { var q = pt(x), l = cur.p[cur.p.length - 1]; if (Math.abs(q[0] - l[0]) + Math.abs(q[1] - l[1]) > 0.6) cur.p.push(q); });
     if (cur.t === 'hl') redraw(); else paint(cur, Math.max(1, n0 - 1));
   });
-  var end = function (e) { if (!cur || e.pointerId !== cur.id) return; cur = null; ui(); };
+  var end = function (e) { if (!cur || e.pointerId !== cur.id) return; cur = null; ui(); scrMark(); };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);
   ['touchstart', 'touchmove', 'gesturestart', 'contextmenu'].forEach(function (k) { cv.addEventListener(k, function (e) { e.preventDefault(); }, { passive: false }); });
   el.addEventListener('click', function (e) {
@@ -673,7 +673,7 @@ function scrOpen(key, qtext) {
   SCR.close = function () { window.removeEventListener('resize', onRs); el.remove(); SCR.el = null; ['l', 'r', 'b', 'f'].forEach(function (d) { document.body.classList.remove('scr-dock-' + d); }); scrMark(); };
   ui(); dockApply(); scrMark();
 }
-function scrMark() { $$('.scrbtn').forEach(function (b) { var d = SCR.data[b.dataset.k], has = d && d.s.length; b.innerHTML = '✏️ กระดาษทด' + (has ? ' <i>•</i>' : ''); b.classList.toggle('on', !!SCR.el && b.dataset.k === SCR.key); }); }
+function scrMark() { $$('.scrbtn').forEach(function (b) { var d = SCR.data[b.dataset.k]; b.classList.toggle('has', !!(d && d.s.length)); b.classList.toggle('on', !!SCR.el && b.dataset.k === SCR.key); }); var x = $('#exScr'), q = $('.exqt'); if (x && q) { var d2 = SCR.data[scrHash(scrText(q))]; x.classList.toggle('on', !!SCR.el); x.classList.toggle('has', !!(d2 && d2.s.length)); } }
 /* ---------------- /กระดาษทด ---------------- */
 
 /* ---------------- content ---------------- */
