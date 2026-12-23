@@ -440,6 +440,7 @@ function boot() {
   call('config', {}, true).then(function (c) {
     CFG = c; $('#schoolFoot').textContent = c.schoolName; imgMapLoad(); fetch('content/mmtimg.json?v=' + ((window.TGEO_CONFIG || {}).version || '')).then(function (r) { return r.json(); }).then(function (m) { for (var k in m) EXIMG[k] = m[k]; }).catch(function () {});
     if (/^#verify=/.test(h)) return verifyView(decodeURIComponent(h.slice(8)));
+    var um = /^#u=(\d-\d)/.exec(h); if (um) { history.replaceState(null, '', location.pathname + location.search); store('tgeot_upend', um[1]); }
     if (h === '#admin') { history.replaceState(null, '', location.pathname + location.search); return adminOpen(); }
     var lm = /^#live=(\d{4})/.exec(h); if (lm) { history.replaceState(null, '', location.pathname + location.search); store('tgeot_lvpend', lm[1]); }
     var t = load('tgeot_token');
@@ -579,7 +580,7 @@ function goHome() {
       '<div class="quick"><button class="btn-ghost" id="bLb">🏆 กระดานคะแนน</button><button class="btn-ghost" id="bTk">📎 ใบงานของฉัน</button><button class="btn-ghost" id="bCt">🏅 เกียรติบัตร</button><button class="btn-ghost" id="bPw">🔑 เปลี่ยนรหัสผ่าน</button><button class="btn-ghost sfxbtn" onclick="sfxToggle()">' + (SFX.on ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด') + '</button>' + '<button class="btn-ghost btn-sm saybtn" onclick="sayToggle()">' + (SAY.on ? '🔈 ฟังศัพท์: เปิด' : '🔇 ฟังศัพท์: ปิด') + '</button>' + pwaButtons() + '</div></div>' +
     '<h2 style="margin-top:8px">📘 ' + esc(CFG.courseName) + '</h2>' + chapters);
   $$('[data-unit]').forEach(function (b) { b.onclick = function () { openUnit(b.dataset.unit); }; });
-  dailyBind(); $('#bMk').onclick = mockMenu; $('#bLv').onclick = liveJoinView; $('#bBk').onclick = bankView; $('#bGl').onclick = glossaryView; $('#bMq').onclick = mapQuizView; $('#bLb').onclick = leaderboard; $('#bTk').onclick = myTasks; $('#bCt').onclick = myCerts; $('#bPw').onclick = changePw; pwaBind(); assignLoad(); liveAutoJoin();
+  dailyBind(); $('#bMk').onclick = mockMenu; $('#bLv').onclick = liveJoinView; $('#bBk').onclick = bankView; $('#bGl').onclick = glossaryView; $('#bMq').onclick = mapQuizView; $('#bLb').onclick = leaderboard; $('#bTk').onclick = myTasks; $('#bCt').onclick = myCerts; $('#bPw').onclick = changePw; pwaBind(); assignLoad(); liveAutoJoin(); if (load('tgeot_upend')) { var upU = load('tgeot_upend'); store('tgeot_upend', null); openUnit(upU); }
 }
 
 /* ---------------- unit map ---------------- */
