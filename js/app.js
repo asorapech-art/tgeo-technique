@@ -444,7 +444,7 @@ function boot() {
     if (h === '#admin') { history.replaceState(null, '', location.pathname + location.search); return adminOpen(); }
     var lm = /^#live=(\d{4})/.exec(h); if (lm) { history.replaceState(null, '', location.pathname + location.search); store('tgeot_lvpend', lm[1]); }
     var t = load('tgeot_token');
-    if (!t) return lm ? liveJoinView(lm[1]) : showLogin();
+    if (!t) return lm ? liveJoinView(lm[1]) : (load(SSO_K) ? ssoAuto() : showLogin());
     TOKEN = t;
     call('resume', {}, true).then(afterAuth).catch(function () {});
   }).catch(function () { render('<div class="card"><h2>เชื่อมต่อระบบไม่ได้</h2><p class="muted">ตรวจสอบลิงก์ API ใน js/config.js หรือการ Deploy ของ Apps Script</p></div>'); });
@@ -488,6 +488,84 @@ function showLogin(tab) {
     call('register', p).then(afterAuth).catch(function (e) { $('#rErr').textContent = e; });
   };
 }
+
+/* ---------------- 🔑 บัญชีเดียว 3 เล่ม (Google) ---------------- */
+var SSO_K = 'tgeo_sso', SSO_GRADES = ['ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6', 'อื่น ๆ'];
+function hubApi(a, p) {
+  var C = window.TGEO_CONFIG || {}, go;
+  loading(true);
+  if (window.TGEO_DEMO || !C.ssoHub || C.ssoHub === C.api) go = window.TGEO_API(a, p || {});
+  else go = fetch(C.ssoHub, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: a, payload: p || {} }) }).then(function (r) { return r.json(); });
+  return go.then(function (r) { loading(false); if (r.ok) return r.data; throw r.error; }, function (e) { loading(false); throw 'เชื่อมต่อศูนย์บัญชีไม่ได้ ลองใหม่อีกครั้ง'; });
+}
+function ssoAuto() {
+  call('ssoLogin', { ticket: load(SSO_K) }, true).then(afterAuth).catch(function () { store(SSO_K, null); showLogin(); });
+}
+function ssoMount() {
+  var card = $('#fL'); if (!card || $('#ssoBox')) return;
+  card.parentNode.insertAdjacentHTML('afterbegin', '<div id="ssoBox" class="ssobox no-say"><div class="mitr">🔑 เข้าสู่ระบบด้วยบัญชี Google</div><div class="small muted">ลงทะเบียนครั้งเดียว เข้าได้ทั้ง 3 เล่ม (กายภาพ • มนุษย์ • เทคนิค)</div><div id="gBtn" style="margin-top:10px;min-height:44px"></div><div id="ssoErr" class="small" style="color:var(--bad)"></div><div class="ssoor"><span>หรือใช้เลขประจำตัว/รหัสผ่านเดิม</span></div></div>');
+  var hideReg = function () { if ($('#tR')) $('#tR').classList.add('hide'); if ($('#fR')) $('#fR').classList.add('hide'); if ($('#fL')) $('#fL').classList.remove('hide'); if ($('#tL')) $('#tL').classList.add('hide'); };
+  if (window.TGEO_DEMO) {
+    hideReg();
+    $('#gBtn').innerHTML = '<div class="row" style="gap:6px"><input id="gDemo" placeholder="อีเมลทดลอง เช่น a@gmail.com" style="flex:1"><button class="btn btn-sm" id="gDemoB">จำลอง Google</button></div>';
+    $('#gDemoB').onclick = function () { ssoCred('DEMO:' + $('#gDemo').value.trim()); };
+    return;
+  }
+  var cid = load('tgeo_gcid');
+  var draw = function (c) {
+    if (!c) { $('#ssoBox').classList.add('hide'); return; }
+    $('#ssoBox').classList.remove('hide'); hideReg();
+    var gi = function () {
+      if (!window.google || !google.accounts) return setTimeout(gi, 150);
+      google.accounts.id.initialize({ client_id: c, callback: function (r) { ssoCred(r.credential); }, ux_mode: 'popup', cancel_on_tap_outside: true });
+      var w = Math.min(320, ($('#gBtn').clientWidth || 300));
+      google.accounts.id.renderButton($('#gBtn'), { theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'pill', locale: 'th', width: w });
+    };
+    if (!document.getElementById('gsiJs')) { var s = document.createElement('script'); s.id = 'gsiJs'; s.src = 'https://accounts.google.com/gsi/client'; s.async = true; document.head.appendChild(s); }
+    gi();
+  };
+  if (cid) draw(cid);
+  hubApi('ssoConfig', {}).then(function (c) { var n = c.clientId || ''; store('tgeo_gcid', n || null); if (n !== cid) { if ($('#gBtn')) $('#gBtn').innerHTML = ''; draw(n); } }).catch(function () { if (!cid) draw(''); });
+}
+function ssoCred(cred) {
+  hubApi('ssoGoogle', { credential: cred }).then(function (r) {
+    if (r.status === 'ok') { store(SSO_K, r.ticket); return call('ssoLogin', { ticket: r.ticket }).then(afterAuth); }
+    if (r.status === 'new') return ssoReg(cred, r);
+    ssoWait(r);
+  }).catch(function (e) { if ($('#ssoErr')) $('#ssoErr').textContent = e; else toast('⚠️ ' + e); });
+}
+function ssoReg(cred, g) {
+  var opt = function (a, sel) { return a.map(function (x) { return '<option' + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); };
+  var ro = ''; for (var i = 1; i <= 20; i++) ro += '<option value="' + i + '">ห้อง ' + i + '</option>';
+  render('<div class="card no-say" style="max-width:560px;margin:0 auto"><h2 style="margin-top:0">📝 ลงทะเบียนครั้งเดียว ใช้ได้ทั้ง 3 เล่ม</h2><div class="small muted">บัญชี Google: <b>' + esc(g.email) + '</b></div>' +
+    '<div class="row"><div style="width:120px"><label>คำนำหน้า</label><select id="sPre">' + opt(['นาย', 'นางสาว', 'เด็กชาย', 'เด็กหญิง', 'นาง']) + '</select></div><div class="grow"><label>ชื่อ</label><input id="sFn" value="' + esc(g.given || '') + '"></div><div class="grow"><label>นามสกุล</label><input id="sLn" value="' + esc(g.family || '') + '"></div></div>' +
+    '<label>โรงเรียน</label><div class="row" style="gap:6px"><input id="sSc" class="grow" placeholder="ชื่อโรงเรียน"><button class="btn-ghost btn-sm" id="sNR">🏫 โรงเรียนนางรอง</button></div>' +
+    '<div class="row"><div class="grow"><label>ชั้น</label><select id="sGr">' + opt(SSO_GRADES, 'ม.5') + '</select></div><div class="grow" id="sRoomW"><label>ห้อง</label><select id="sRoom"><option value="">— เลือก —</option>' + ro + '</select></div><div class="grow"><label>จังหวัด</label><select id="sPv"><option value="">— เลือก —</option>' + opt(PROVINCES) + '</select></div></div>' +
+    '<div class="small muted" style="margin-top:8px">ส่งแล้วรอครูอนุมัติ นักเรียนโรงเรียนอื่นครูอาจติดต่อขอข้อมูลเพิ่มเติม</div><div id="sErr" class="small" style="color:var(--bad);margin-top:6px"></div>' +
+    '<div class="row" style="margin-top:12px"><button class="btn-ghost" id="sBack">ยกเลิก</button><span class="grow"></span><button class="btn" id="sGo">ส่งใบสมัคร</button></div></div>');
+  var sync = function () { var nr = /นางรอง/.test($('#sSc').value); $('#sRoomW').classList.toggle('hide', !nr); };
+  $('#sSc').oninput = sync; sync();
+  $('#sNR').onclick = function () { $('#sSc').value = 'โรงเรียนนางรอง'; $('#sPv').value = 'บุรีรัมย์'; sync(); };
+  $('#sBack').onclick = function () { showLogin(); };
+  $('#sGo').onclick = function () {
+    hubApi('ssoRegister', { credential: cred, prefix: $('#sPre').value, first: $('#sFn').value, last: $('#sLn').value, school: $('#sSc').value, grade: $('#sGr').value, roomNo: $('#sRoom').value, province: $('#sPv').value })
+      .then(ssoWait).catch(function (e) { $('#sErr').textContent = /หมดเวลา/.test(e) ? e + ' (กดยกเลิกแล้วเข้าสู่ระบบด้วย Google ใหม่)' : e; });
+  };
+}
+function ssoWait(r) {
+  var i = r.info || {}, nr = /นางรอง/.test(i.school || ''), st = r.status, bad = st === 'ไม่อนุมัติ' || st === 'ระงับ';
+  render('<div class="card center no-say" style="max-width:520px;margin:0 auto"><div style="font-size:54px">' + (bad ? '🚫' : '⏳') + '</div><h2>' + (bad ? (st === 'ระงับ' ? 'บัญชีถูกระงับชั่วคราว' : 'ใบสมัครยังไม่ได้รับอนุมัติ') : 'ส่งใบสมัครแล้ว รอครูอนุมัติ') + '</h2>' +
+    '<div class="muted small">' + esc(r.email || i.email || '') + (i.id ? ' • เลขในระบบ ' + esc(i.id) : '') + '</div>' +
+    (i.first ? '<p>' + esc(i.prefix + i.first + ' ' + i.last) + '<br><span class="small muted">' + esc(i.grade + (i.room && nr ? ' ห้อง ' + i.room.split('/')[1] : '') + ' • ' + i.school + ' • จ.' + i.province) + '</span></p>' : '') +
+    (i.note ? '<div class="ssonote">💬 ครู: ' + esc(i.note) + '</div>' : '') +
+    (!nr || bad ? '<div class="ssonote">ติดต่อเพิ่มเติม: <b>ครูสรเพชร อาจเดช</b><br>กลุ่มสาระฯ สังคมศึกษา ศาสนาและวัฒนธรรม โรงเรียนนางรอง</div>' : '<p class="small muted">ครูอนุมัติแล้วกด "เข้าสู่ระบบด้วย Google" อีกครั้ง ก็เข้าได้ทั้ง 3 เล่ม</p>') +
+    '<button class="btn" id="wBack" style="margin-top:12px">กลับหน้าเข้าสู่ระบบ</button></div>');
+  $('#wBack').onclick = function () { showLogin(); };
+}
+var _showLogin0 = showLogin; showLogin = function (tab) { _showLogin0(tab); ssoMount(); };
+var _logout0 = logout; logout = function () { store(SSO_K, null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} _logout0(); };
+var _se0 = sessionExpired; sessionExpired = function () { _se0(); if (load(SSO_K)) ssoAuto(); };
+/* ---------------- /บัญชีเดียว ---------------- */
 
 /* ---------------- content ---------------- */
 function getUnit(code) {
